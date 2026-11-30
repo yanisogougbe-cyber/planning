@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning IG · MIA</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--tx:#14213d;--mu:#5b667a;--bd:#d6dce6;--ac:#14213d;--act:#fff;--ig:#0b7a6b;--mia:#3a4fd6;--rev:#b4620a;--rig:#a21c5a;--ot:#667085}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1420;--card:#172033;--tx:#e8edf7;--mu:#97a3ba;--bd:#2a3550;--ac:#e8edf7;--act:#0e1420;--ig:#3fd0b8;--mia:#93a4ff;--rev:#f2a65a;--rig:#f58bbd;--ot:#9aa4b8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Georgia,"Times New Roman",serif}
+h1,h2,button,input,select,textarea,.ev,.chip{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px 16px 0;max-width:640px;margin:auto}
+h1{font-size:22px;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:16px;margin:0 0 8px}
+nav{display:flex;gap:8px}
+nav button{flex:1;padding:9px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font-size:15px}
+nav button.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
+main{max-width:640px;margin:auto;padding:12px 16px 80px}
+.chips{display:flex;gap:6px;margin-bottom:12px}
+.chip{flex:1;padding:9px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font-size:14px}
+.chip.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
+.chip.td{text-decoration:underline}
+.ev{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--ot);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.ev b{font-size:15px}.ev small{display:block;color:var(--mu);margin-top:2px}
+.warn{color:#c0392b;font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
+.mu{color:var(--mu);font-size:14px;margin:0 0 8px}
+button.pri,button.sec,button.dng{padding:11px 14px;border-radius:8px;font-size:15px;border:1px solid var(--ac);margin:4px 6px 4px 0}
+button.pri{background:var(--ac);color:var(--act)}button.sec{background:transparent;color:var(--tx)}button.dng{background:transparent;color:#c0392b;border-color:#c0392b}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px}
+label{display:block;font:13px system-ui,sans-serif;color:var(--mu);margin:8px 0 3px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:6px}.row>*{flex:1}.row>.w{flex:0 0 52px;text-align:center;font:14px system-ui}
+.row>.x{flex:0 0 40px;padding:9px 0}
+.modal{position:fixed;inset:0;background:rgba(5,10,20,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.modal[hidden]{display:none}.modal>div{background:var(--card);width:100%;max-width:640px;border-radius:14px 14px 0 0;padding:16px;max-height:90vh;overflow:auto}
+#toast{position:fixed;top:10px;left:10px;right:10px;max-width:620px;margin:auto;background:var(--ac);color:var(--act);padding:12px 14px;border-radius:10px;font:15px system-ui;z-index:9;display:none}
+</style></head><body>
+<div id="toast"></div>
+<header><h1>Planning IG · MIA</h1>
+<nav><button id="b1" class="on" onclick="tab(1)">Semaine</button><button id="b2" onclick="tab(2)">Réglages</button></nav></header>
+<main>
+<section id="v1"><div class="chips" id="chips"></div><div id="list"></div><button class="pri" onclick="edit()">Ajouter un événement</button></section>
+<section id="v2" hidden>
+<div class="card"><h2>Emplois du temps</h2><p class="mu">Ajoute chaque cours depuis l’onglet Semaine (type « Cours IG » ou « Cours MIA »). Tu peux aussi charger les grands blocs de la semaine du 28/09, puis les corriger.</p><button class="sec" onclick="tpl()">Charger les blocs du 28/09</button></div>
+<div class="card"><h2>Plages de travail libres</h2><p class="mu">Les révisions sont placées dans ces plages, en dehors des cours.</p><div id="win"></div>
+<div class="row"><div>Durée d’une séance (min)</div><input class="w" style="flex:0 0 80px" type="number" min="30" step="5" id="len" onchange="S.len=+this.value;save()"></div>
+<div class="row"><div>Pause entre séances (min)</div><input class="w" style="flex:0 0 80px" type="number" min="0" step="5" id="gap" onchange="S.gap=+this.value;save()"></div></div>
+<div class="card"><h2>Matières à réviser</h2><p class="mu">Poids 3 = matière lourde (revient le plus souvent), 1 = légère.</p><div id="sub"></div><button class="sec" onclick="addSub()">Ajouter une matière</button></div>
+<div class="card"><h2>Générer les révisions</h2>
+<label><input type="checkbox" id="rig" style="width:auto" onchange="S.rig=this.checked;save()"> Inclure l’exercice de rigueur hebdomadaire (2 h, dans le plus long créneau libre)</label>
+<p class="mu">L’exercice alterne chaque semaine entre tes matières lourdes de l’IG et de la MIA. Les événements que tu as modifiés à la main sont conservés.</p>
+<button class="pri" onclick="gen()">Générer la semaine</button></div>
+<div class="card"><h2>Rappels</h2>
+<div class="row"><div>Minutes avant chaque événement</div><input class="w" style="flex:0 0 80px" type="number" min="0" id="rem" onchange="S.rem=+this.value;save()"></div>
+<p class="mu">Application ouverte : notification et alerte à l’écran. Dans l’application Android installée, chaque événement déclenche son rappel chaque semaine, même application fermée.</p>
+<button class="sec" onclick="notif()">Activer les notifications</button></div>
+<div class="card"><button class="dng" onclick="rst()">Tout effacer</button></div>
+</section></main>
+<div class="modal" id="fm" hidden><div>
+<h2 id="ftitle">Événement</h2>
+<label>Type</label><select id="ft"></select>
+<label>Titre</label><input id="fn">
+<label>Jour</label><select id="fd"></select>
+<div class="row"><div><label>Début</label><input type="time" id="fs"></div><div><label>Fin</label><input type="time" id="fe"></div></div>
+<label>Note</label><textarea id="fo" rows="2"></textarea>
+<button class="pri" onclick="saveEv()">Enregistrer</button><button class="sec" onclick="closeFm()">Annuler</button><button class="dng" id="fx" onclick="delEv()">Supprimer</button>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const D=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'],DL=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const T={IG:['Cours IG','--ig'],MIA:['Cours MIA','--mia'],REV:['Révision','--rev'],RIG:['Exercice de rigueur','--rig'],AUT:['Autre','--ot']};
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),m=t=>{const a=t.split(':');return +a[0]*60+ +a[1]},f=x=>pad(Math.floor(x/60))+':'+pad(x%60);
+const uid=()=>Math.random().toString(36).slice(2,9),today=()=>(new Date().getDay()+6)%7;
+function def(){return{ev:[],rem:10,len:90,gap:15,rig:true,day:today(),
+win:[['14:00','21:30'],['14:00','21:30'],['14:00','21:30'],['19:30','22:00'],['19:30','22:00'],['19:30','22:00'],['08:00','20:00']],
+sub:[['Algèbre linéaire approfondie','MIA',3],['Topologie de ℝⁿ','MIA',3],['Fonctions de plusieurs variables','MIA',3],['Suites et séries de fonctions','MIA',3],['Mécanique du point','MIA',2],['Mécanique du solide','MIA',2],['Anglais scientifique','MIA',1],['Statistique inférentielle','IG',3],['Programmation C','IG',3],['Gestion budgétaire et prévisionnelle','IG',2],['Bases de données','IG',1],['Web','IG',1]].map(a=>({n:a[0],f:a[1],w:a[2]}))}}
+let S;try{S=JSON.parse(localStorage.getItem('planIGMIA')||'null')}catch(e){}
+S=S||def();
+function save(){try{localStorage.setItem('planIGMIA',JSON.stringify(S))}catch(e){}sync()}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',8000)}
+function tab(n){$('v1').hidden=n!=1;$('v2').hidden=n!=2;$('b1').className=n==1?'on':'';$('b2').className=n==2?'on':'';if(n==2)settings()}
+function render(){
+$('chips').innerHTML=D.map((d,i)=>`<button class="chip${i==S.day?' on':''}${i==today()?' td':''}" onclick="S.day=${i};save();render()">${d}</button>`).join('');
+const L=S.ev.filter(e=>e.day==S.day).sort((a,b)=>m(a.s)-m(b.s));
+$('list').innerHTML=L.length?L.map(e=>{const c=L.some(o=>o!==e&&m(o.s)<m(e.e)&&m(e.s)<m(o.e));
+return`<div class="ev" style="border-left-color:var(${T[e.t][1]})" onclick="edit('${e.id}')"><b>${e.s}–${e.e} · ${esc(e.title)}</b><small>${T[e.t][0]}${e.note?' — '+esc(e.note):''}</small>${c?'<small class="warn">Chevauchement avec un autre événement</small>':''}</div>`}).join(''):`<p class="mu">Rien de prévu ${DL[S.day].toLowerCase()}. Ajoute un cours ou génère tes révisions dans Réglages.</p>`}
+let cur=null;
+function edit(id){cur=S.ev.find(e=>e.id==id)||null;const e=cur||{t:'IG',title:'',day:S.day,s:'08:00',e:'10:00',note:''};
+$('ft').innerHTML=Object.keys(T).map(k=>`<option value="${k}"${k==e.t?' selected':''}>${T[k][0]}</option>`).join('');
+$('fd').innerHTML=DL.map((d,i)=>`<option value="${i}"${i==e.day?' selected':''}>${d}</option>`).join('');
+$('fn').value=e.title;$('fs').value=e.s;$('fe').value=e.e;$('fo').value=e.note||'';$('fx').style.display=cur?'':'none';$('ftitle').textContent=cur?'Modifier l’événement':'Nouvel événement';$('fm').hidden=false}
+function closeFm(){$('fm').hidden=true}
+function saveEv(){const s=$('fs').value,e=$('fe').value,n=$('fn').value.trim();
+if(!n||!s||!e||m(e)<=m(s)){toast('Renseigne un titre et une heure de fin postérieure au début.');return}
+const o={id:cur?cur.id:uid(),t:$('ft').value,title:n,day:+$('fd').value,s,e,note:$('fo').value.trim(),auto:0};
+if(cur)S.ev[S.ev.indexOf(cur)]=o;else S.ev.push(o);S.day=o.day;save();closeFm();render()}
+function delEv(){S.ev=S.ev.filter(e=>e!==cur);save();closeFm();render()}
+function tpl(){S.ev=S.ev.filter(e=>e.note!='modèle');
+for(let d=0;d<5;d++)S.ev.push({id:uid(),t:'IG',title:'Cours IG2',day:d,s:'07:00',e:'13:00',note:'modèle'});
+for(let d=0;d<3;d++)S.ev.push({id:uid(),t:'MIA',title:'Cours MIA2',day:d,s:'07:00',e:'12:30',note:'modèle'});
+for(let d=3;d<6;d++)S.ev.push({id:uid(),t:'MIA',title:'Cours MIA2',day:d,s:'13:10',e:'19:00',note:'modèle'});
+save();render();toast('Blocs chargés. Les chevauchements du lundi au mercredi matin sont signalés ; remplace-les par tes vrais cours.')}
+function settings(){
+$('win').innerHTML=DL.map((d,i)=>`<div class="row"><div class="w" style="flex:0 0 52px">${D[i]}</div><input type="time" value="${S.win[i][0]}" onchange="S.win[${i}][0]=this.value;save()"><input type="time" value="${S.win[i][1]}" onchange="S.win[${i}][1]=this.value;save()"></div>`).join('');
+$('sub').innerHTML=S.sub.map((s,i)=>`<div class="row"><input value="${esc(s.n)}" onchange="S.sub[${i}].n=this.value;save()"><select class="w" style="flex:0 0 70px" onchange="S.sub[${i}].f=this.value;save()"><option${s.f=='IG'?' selected':''}>IG</option><option${s.f=='MIA'?' selected':''}>MIA</option></select><select class="w" onchange="S.sub[${i}].w=+this.value;save()">${[1,2,3].map(k=>`<option${k==s.w?' selected':''}>${k}</option>`).join('')}</select><button class="sec x" onclick="S.sub.splice(${i},1);save();settings()">✕</button></div>`).join('');
+$('len').value=S.len;$('gap').value=S.gap;$('rem').value=S.rem;$('rig').checked=S.rig}
+function addSub(){S.sub.push({n:'Nouvelle matière',f:'IG',w:2});save();settings()}
+function free(d){const a=m(S.win[d][0]),b=m(S.win[d][1]);if(b<=a)return[];
+const busy=S.ev.filter(e=>e.day==d).map(e=>[m(e.s)-10,m(e.e)+10]).sort((x,y)=>x[0]-y[0]);let out=[],c=a;
+busy.forEach(z=>{if(z[0]>c)out.push([c,Math.min(z[0],b)]);c=Math.max(c,z[1])});if(c<b)out.push([c,b]);return out.filter(z=>z[1]>z[0])}
+function gen(){
+if(!S.sub.length){toast('Ajoute au moins une matière.');return}
+S.ev=S.ev.filter(e=>!e.auto);
+if(S.rig){let best=null;for(let d=0;d<7;d++)free(d).forEach(z=>{if(z[1]-z[0]>=120&&(!best||z[1]-z[0]>best[2]-best[1]))best=[d,z[0],z[1]]});
+if(best){const hv=S.sub.filter(s=>s.w==3),p=hv.length?hv[Math.floor(Date.now()/6048e5)%hv.length]:S.sub[0];
+S.ev.push({id:uid(),t:'RIG',title:p.n,day:best[0],s:f(best[1]),e:f(best[1]+120),auto:1,note:p.f=='MIA'?'Redémontrer un théorème ou résoudre un exercice exigeant du cours, chronométré, sans brouillon, rédaction publiable.':'Traiter un problème complet (estimateur, intervalle de confiance, test ou calcul de coûts), chronométré, avec toutes les justifications.'})}}
+const q=[];for(let r=1;r<=3;r++){const a=S.sub.filter(s=>s.w>=r&&s.f=='IG'),b=S.sub.filter(s=>s.w>=r&&s.f=='MIA');for(let i=0;i<Math.max(a.length,b.length);i++){if(b[i])q.push(b[i]);if(a[i])q.push(a[i])}}
+let k=0,n=0;for(let d=0;d<7;d++)free(d).forEach(z=>{let x=z[0];while(x+S.len<=z[1]){const s=q[k++%q.length];S.ev.push({id:uid(),t:'REV',title:s.n,day:d,s:f(x),e:f(x+S.len),auto:1,note:'Révision '+s.f});n++;x+=S.len+S.gap}});
+save();render();toast(n+' séances de révision placées. Appuie sur un événement pour le modifier.');tab(1)}
+function rst(){if(confirm('Effacer tout le planning et les réglages ?')){S=def();save();render();settings()}}
+const fired={};
+function alertEv(e,mins){const msg=`${e.s} · ${e.title} (dans ${mins} min)`;toast(msg);try{if(window.Notification&&Notification.permission=='granted')new Notification(T[e.t][0],{body:msg});navigator.vibrate&&navigator.vibrate(200)}catch(x){}}
+function tick(){const n=new Date(),d=today(),mn=n.getHours()*60+n.getMinutes(),key=n.toDateString();
+S.ev.forEach(e=>{if(e.day!=d)return;const st=m(e.s);if(mn>=st-S.rem&&mn<st&&!fired[e.id+key]){fired[e.id+key]=1;alertEv(e,st-mn)}})}
+const LN=()=>window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?Capacitor.Plugins.LocalNotifications:null;
+let sy;function sync(){clearTimeout(sy);sy=setTimeout(async()=>{const L=LN();if(!L)return;try{const p=await L.getPending();if(p.notifications.length)await L.cancel({notifications:p.notifications});
+const N=S.ev.map((e,i)=>{let t=m(e.s)-S.rem,d=e.day;if(t<0){t+=1440;d=(d+6)%7}return{id:i+1,title:T[e.t][0]+' · '+e.title,body:'À '+e.s+(S.rem?' (dans '+S.rem+' min)':''),schedule:{on:{weekday:(d+1)%7+1,hour:Math.floor(t/60),minute:t%60},repeats:true,allowWhileIdle:true}}});
+if(N.length)await L.schedule({notifications:N})}catch(x){}},600)}
+function notif(){const L=LN();if(L){L.requestPermissions().then(r=>{toast(r.display=='granted'?'Rappels activés, même application fermée.':'Notifications refusées : autorise-les dans les réglages Android.');sync()});return}
+if(!window.Notification){toast('Ce navigateur ne gère pas les notifications.');return}Notification.requestPermission().then(p=>toast(p=='granted'?'Notifications activées tant que cette page reste ouverte.':'Notifications refusées. Les alertes à l’écran restent actives.'))}
+render();setInterval(tick,20000);tick();if(LN())LN().requestPermissions().then(sync);
+</script></body></html>

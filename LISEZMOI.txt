@@ -1,0 +1,5 @@
+1. Crée un dépôt GitHub (ex. planning-ig-mia) et dépose-y TOUT le contenu de ce dossier, y compris le dossier .github.
+2. Onglet Actions du dépôt : le workflow « Build APK » se lance seul (sinon : Run workflow). Compte 5 à 10 minutes.
+3. Ouvre l'exécution terminée, section Artifacts : télécharge « Planning-IG-MIA-apk » (zip), extrais app-debug.apk.
+4. Sur ton téléphone Android : ouvre l'APK, autorise l'installation depuis cette source, installe.
+5. Au premier lancement, accepte les notifications. Si les rappels arrivent en retard : Réglages Android > Applications > Planning IG MIA > autoriser « Alarmes et rappels » et désactiver l'optimisation de batterie.
